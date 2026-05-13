@@ -70,9 +70,13 @@ def click_after_move(pyautogui, click_mode: str | None) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Scroll (and optionally click) after being idle.")
+    p = argparse.ArgumentParser(
+        description="Move/scroll (and optionally click) periodically when idle."
+    )
     p.add_argument("--interval", type=int, default=5, help="Check interval in seconds (default: 5)")
     p.add_argument("--timeout", type=int, default=60, help="Idle timeout before scrolling (default: 60)")
+    p.add_argument("--dx", type=int, default=0, help="Relative X move after idle (default: 0)")
+    p.add_argument("--dy", type=int, default=0, help="Relative Y move after idle (default: 0)")
     p.add_argument(
         "--scroll",
         type=int,
@@ -143,12 +147,15 @@ def main() -> int:
                 timer += args.interval
                 if timer >= args.timeout:
                     try:
+                        if args.dx or args.dy:
+                            move_relative(pyautogui, args.dx, args.dy)
                         click_after_move(pyautogui, args.click)
                         scroll_page(pyautogui, args.scroll, horizontal=args.hscroll)
+                        move_suffix = f", move=({args.dx},{args.dy})" if (args.dx or args.dy) else ""
                         click_suffix = f", click={args.click}" if args.click else ""
                         hscroll_suffix = f", hscroll={args.hscroll}" if args.hscroll else ""
                         log(
-                            f"Scrolled (idle {args.timeout}s): scroll={args.scroll}{hscroll_suffix}{click_suffix}"
+                            f"Action (idle {args.timeout}s): scroll={args.scroll}{hscroll_suffix}{move_suffix}{click_suffix}"
                         )
                     except Exception as e:
                         log(f"ERROR: tried to scroll but failed: {e}")

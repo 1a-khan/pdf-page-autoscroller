@@ -12,6 +12,12 @@ Scroll down by a small amount after 10 seconds of mouse-idle (optionally click f
 python3 mouse_mover.py --timeout 30 --scroll -1 --click left --failsafe
 ```
 
+Move the mouse slightly (and optionally click) after idle:
+
+```bash
+python3 mouse_mover.py --timeout 120 --dx 1 --dy 1 --click left --failsafe
+```
+
 Scroll without clicking:
 
 ```bash
