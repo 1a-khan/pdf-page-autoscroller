@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Keep the mouse moving to prevent sleep.
+Scroll (and optionally click) periodically when the mouse has been idle,
+to prevent sleep.
 
 Uses the `pyautogui` library (no xdotool).
 
@@ -51,6 +52,14 @@ def move_relative(pyautogui, dx: int, dy: int) -> None:
     # duration=0 avoids animation/latency
     pyautogui.moveRel(dx, dy, duration=0)
 
+
+def scroll_page(pyautogui, amount: int, horizontal: int = 0) -> None:
+    if horizontal:
+        pyautogui.hscroll(horizontal)
+    if amount:
+        pyautogui.scroll(amount)
+
+
 def click_after_move(pyautogui, click_mode: str | None) -> None:
     if not click_mode:
         return
@@ -61,16 +70,26 @@ def click_after_move(pyautogui, click_mode: str | None) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Move mouse slightly after being idle.")
+    p = argparse.ArgumentParser(description="Scroll (and optionally click) after being idle.")
     p.add_argument("--interval", type=int, default=5, help="Check interval in seconds (default: 5)")
-    p.add_argument("--timeout", type=int, default=60, help="Idle timeout before moving (default: 60)")
-    p.add_argument("--dx", type=int, default=1, help="Relative move in X (default: 1)")
-    p.add_argument("--dy", type=int, default=1, help="Relative move in Y (default: 1)")
+    p.add_argument("--timeout", type=int, default=60, help="Idle timeout before scrolling (default: 60)")
+    p.add_argument(
+        "--scroll",
+        type=int,
+        default=-1,
+        help="Vertical scroll amount (negative=down, positive=up; default: -1). Note: value is wheel 'steps', not pixels.",
+    )
+    p.add_argument(
+        "--hscroll",
+        type=int,
+        default=0,
+        help="Horizontal scroll amount (negative=left, positive=right; default: 0). Note: value is wheel 'steps', not pixels.",
+    )
     p.add_argument(
         "--click",
         choices=["left", "right", "middle", "double"],
         default=None,
-        help="Optional click after the idle-move (default: no click). 'double' = double left click.",
+        help="Optional click before the idle-scroll (default: no click). 'double' = double left click.",
     )
     p.add_argument("--failsafe", action="store_true", help="Enable PyAutoGUI failsafe (move to corner to abort)")
     return p.parse_args()
@@ -116,22 +135,23 @@ def main() -> int:
 
             if last is None:
                 last = cur
-                log(f"Starting. Current mouse position: X={cur.x} Y={cur.y} (check every {args.interval}s, move after {args.timeout}s idle)")
+                log(
+                    f"Starting. Current mouse position: X={cur.x} Y={cur.y} "
+                    f"(check every {args.interval}s, scroll after {args.timeout}s idle)"
+                )
             elif cur == last:
                 timer += args.interval
                 if timer >= args.timeout:
-                    old = cur
                     try:
-                        move_relative(pyautogui, args.dx, args.dy)
-                        new = get_pos(pyautogui)
                         click_after_move(pyautogui, args.click)
+                        scroll_page(pyautogui, args.scroll, horizontal=args.hscroll)
                         click_suffix = f", click={args.click}" if args.click else ""
+                        hscroll_suffix = f", hscroll={args.hscroll}" if args.hscroll else ""
                         log(
-                            f"Moved mouse (idle {args.timeout}s): X={old.x} Y={old.y} -> X={new.x} Y={new.y}{click_suffix}"
+                            f"Scrolled (idle {args.timeout}s): scroll={args.scroll}{hscroll_suffix}{click_suffix}"
                         )
-                        last = new
                     except Exception as e:
-                        log(f"ERROR: tried to move mouse but failed: {e}")
+                        log(f"ERROR: tried to scroll but failed: {e}")
                     timer = 0
             else:
                 log(f"Mouse position changed: X={last.x} Y={last.y} -> X={cur.x} Y={cur.y}")

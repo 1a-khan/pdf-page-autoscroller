@@ -1,3 +1,19 @@
-### command to execute
-python3 mouse_mover.py --timeout 10 --dx 1 --dy 1 --click left --failsafe
+## Install
 
+```bash
+python3 -m pip install --user pyautogui
+```
+
+## Run
+
+Scroll down by a small amount after 10 seconds of mouse-idle (optionally click first):
+
+```bash
+python3 mouse_mover.py --timeout 30 --scroll -1 --click left --failsafe
+```
+
+Scroll without clicking:
+
+```bash
+python3 mouse_mover.py --timeout 10 --scroll -1 --failsafe
+```
